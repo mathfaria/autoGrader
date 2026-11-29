@@ -43,25 +43,11 @@ plt.show()
 ## 2. Pré-processamento de imagem:
 Uma etapa crucial na visão computacional é pré-processar nossos dados. Pode ser qualquer coisa, como redimensionar, orientar ou corrigir cores em uma imagem. Por exemplo, se você deseja detectar objetos em uma imagem, pode usar um Filtro de  Sobel, ele enfatiza as bordas da imagem, tornando mais fácil para nosso modelo detectar cada objeto por sua forma. Nesta aplicação, usaremos técnicas de processamento muito mais básicas, explicarei todas elas abaixo:
 
- - **"Binarizar" imagem:** Aqui lidaremos com imagens em tons de cinza, ou seja, nossa imagem é uma matriz composta por valores que variam de 0 a 255. Para tornar nossa analise mais precisa, podemos binarizar nossa imagem, ou seja, transformar em 0 ou 1 (preto ou branco). Sendo "X" cada pixel em nossa imagem, aplicaremos a seguinte operação:
- 
-</br>
+- **Binarização.** O OpenCV compara cada pixel com o limiar 127. No gabarito, os valores de 0 a 127 viram preto (0) e os de 128 a 255 viram branco (255). Por exemplo, dois pixels vizinhos de intensidades 127 e 128 saem do filtro como 0 e 255.
 
-$$
-\begin{align*}
-x = \begin{cases}
-1, & \text{se } x \geq 127 \\
-0, & \text{se } x < 127
-\end{cases}
-\end{align*}
-$$
+- **Fechamento morfológico.** `cv2.MORPH_CLOSE` dilata as regiões brancas e depois as erode com o mesmo kernel de 8 × 8. Isso pode preencher pequenos pontos escuros no papel. A variável `eroded_test` e a legenda “Imagem erodida” da figura mostram o resultado das duas operações.
 
-</br>
-
- - **Erosão:** Resumidamente, essa técnica "encolhe" objetos na imagem. É muito útil para eliminar ruídos em nossa imagem, ou informações irrelevantes.
- 
- 
-  - **Inverter cores:** Vamos inverter as cores da imagem para facilitar nossas análises. Para isso, vamos usar a função "bitwise_not" do openCV. (explicarei melhor posteriormente)
+- **Inversão.** `cv2.bitwise_not` troca 0 por 255 e 255 por 0. Assim, as marcas escuras que sobreviveram ao fechamento passam a contribuir para as somas usadas na detecção das margens.
 
 
 ```python
@@ -108,7 +94,7 @@ for i in range(4):
 ## 3. Detecção de margem:
 Você deve ter notado que temos alguns quadrados pretos à esquerda e na parte inferior do gabarito, eles são muito úteis para identificar onde está cada resposta; funcionam como "âncoras". Vou explicar como vamos usá-los na próxima parte, por enquanto, vamos apenas detectá-los.
 
-Para fazer isso, podemos somar todas as colunas/linhas da imagem, como uma matriz. Como temos alguns grandes quadrados pretos empilhados, devemos ver alguns picos em cada eixo, por isso invertemos as cores da imagem. Como queremos analisar as áreas em preto, seria muito melhor representar a cor preta por 1, pois podemos somá-las, como no exemplo abaixo.
+Depois da inversão, cada pixel de marca vale 255 e o fundo vale 0. Somar os pixels de cada linha ou coluna produz picos onde há mais marcas. No exemplo abaixo, dividimos os valores por 255 para facilitar a leitura. Cada 1 representa um pixel de marca. Essa mudança de escala preserva a posição dos picos.
 
         0 1 1 1 1 | 4  -> soma das linhas (pico = 4)
         0 1 0 0 0 | 1
@@ -443,7 +429,7 @@ ax2.title.set_text("MNIST")
 
 
 ## 6. Processando imagens
-Como podemos observar acima, as imagens são muito diferentes, vamos processar as imagens do nosso ID para que nossa rede neural tenha êxito em prever quais dígitos foram escritos. Para isso, vamos usar a mesma operação que utilizamos no início, vamos **erodir** nossas imagens.
+Como podemos observar acima, as imagens são muito diferentes, vamos processar as imagens do nosso ID para que nossa rede neural tenha êxito em prever quais dígitos foram escritos. Agora vamos aplicar `cv2.erode` duas vezes aos dígitos recortados. Aqui usamos a erosão isolada. No pré-processamento do gabarito inteiro, usamos o fechamento morfológico.
 
 
 ```python
